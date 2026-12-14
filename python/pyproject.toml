@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moyuan-memory"
-version = "2.4.7+ctxreuse.4"
+version = "2.4.7+ctxreuse.5"
 description = "Moyuan modular evidence-based memory and Hermes provider"
 requires-python = ">=3.11"
 dependencies = []

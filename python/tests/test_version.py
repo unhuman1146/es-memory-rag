@@ -8,7 +8,7 @@ from moyuan.mcp_server import MCPServer
 
 class VersionIntegrationTests(unittest.TestCase):
     def test_public_version_and_mcp_identity_are_22(self):
-        self.assertEqual(moyuan.__version__, '2.4.7+ctxreuse.4')
+        self.assertEqual(moyuan.__version__, '2.4.7+ctxreuse.5')
         result = MCPServer(object(), scope='scope', author='author').handle(
             {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {}})
         self.assertEqual(result['result']['serverInfo']['version'], moyuan.__version__)

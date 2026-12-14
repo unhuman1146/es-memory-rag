@@ -5,7 +5,7 @@
 > [!IMPORTANT]
 > **Python maintenance has ended. Stay tuned for the Rust release.**
 >
-> [Moyuan 2.4.7+ctxreuse.4](python/) is the final Python release. Its source, tests, and build scripts remain available. No further updates, fixes or support are planned. The Rust edition has not been published here.
+> [Moyuan 2.4.7+ctxreuse.5](python/) is the final Python release. Its source, tests, and build scripts remain available. No further updates, fixes or support are planned. The Rust edition has not been published here.
 
 Install the Python SDK from the repository root with Python 3.11 or later.
 

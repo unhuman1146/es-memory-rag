@@ -41,7 +41,7 @@ class MemoryService:
         self._thread = None
         self._worker_error = ''
         self._last_sync = 0.0
-        self._last_erasure = 0.0
+        self._last_erasure = None  # the monotonic clock may start near zero
         # Complete interrupted authority deletion before accepting new data.
         # Sidecar/custom adapter cleanup is retried by the worker, without
         # requiring model construction during startup.
@@ -499,7 +499,7 @@ class MemoryService:
         local = datetime.fromtimestamp(self.clock(), timezone(timedelta(hours=8)))
         day = local.date().isoformat()
         with self.store.lock(), self.store.engine() as engine:
-            if force or time.monotonic() - self._last_erasure >= 300:
+            if force or self._last_erasure is None or time.monotonic() - self._last_erasure >= 300:
                 if engine.db.execute('SELECT 1 FROM my_erasures LIMIT 1').fetchone():
                     self._retry_erasures(engine)
                 else:

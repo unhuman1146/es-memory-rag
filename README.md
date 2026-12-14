@@ -7,7 +7,7 @@
 > [!IMPORTANT]
 > **Python 版已停止维护，敬请期待 Rust 新版本。**
 >
-> Python 终版 `2.4.7+ctxreuse.4` 的源码、测试和构建脚本已公开，后续不再提供功能更新、错误修复或技术支持。Rust 版尚未在本仓库发布。
+> Python 终版 `2.4.7+ctxreuse.5` 的源码、测试和构建脚本已公开，后续不再提供功能更新、错误修复或技术支持。Rust 版尚未在本仓库发布。
 
 [Python 终版源码](python/) · [安装与演示](python/README.md#快速验证) · [测试与已知限制](python/docs/verification.md) · [变更记录](python/CHANGELOG.md)
 

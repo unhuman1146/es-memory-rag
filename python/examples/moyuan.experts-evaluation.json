@@ -1,0 +1,16 @@
+{
+  "worker": true,
+  "rag": {
+    "mode": "learned",
+    "learned": {
+      "embedding_path": "D:/moyuan-next-20261116/models/Qwen3-Embedding-0.6B",
+      "reranker_path": "D:/moyuan-next-20261116/models/Qwen3-Reranker-0.6B",
+      "device": "cuda",
+      "batch_size": 32,
+      "max_length": 512,
+      "max_documents": 3000,
+      "cache_entries": 4,
+      "policy_path": "D:/moyuan-next-20261116/moyuan-2.4.2/benchmarks/experts/frozen-policy.json"
+    }
+  }
+}

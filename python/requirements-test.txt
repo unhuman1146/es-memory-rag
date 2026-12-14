@@ -1,0 +1,6 @@
+# Versions actually used for the Windows 3.11 verification; not core runtime requirements.
+jieba==0.42.1
+numpy==2.4.6
+usearch==2.26.6
+PyYAML==6.0.3
+ruamel.yaml==0.19.1

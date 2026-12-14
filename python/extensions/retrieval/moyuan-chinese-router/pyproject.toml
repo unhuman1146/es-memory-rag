@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-chinese-router"
+version = "0.1.0rc1"
+requires-python = ">=3.11"
+dependencies = ["moyuan-chinese-memory==0.1.1"]
+description = "Optional Chinese personal timeline experiment for Moyuan 2.4.7"
+
+[tool.setuptools]
+py-modules = ["moyuan_adaptive_zh", "moyuan_adaptive_zh_policy", "moyuan_route3", "moyuan_route3_policy", "moyuan_session_router"]

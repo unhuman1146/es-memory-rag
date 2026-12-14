@@ -1,0 +1,183 @@
+--- a/src/moyuan/retrieval.py
++++ b/src/moyuan/retrieval.py
+@@ -48,13 +48,19 @@
+         if not tokens or not owner:
+             return []
+         # Scope restriction happens inside SQL, before scoring or external calls.
+-        rows = self.engine.db.execute("SELECT * FROM memories WHERE owner=? AND visibility='private' AND deleted_at IS NULL AND purged=0 AND profile!='archived'", (owner,))
++        rows = self.engine.db.execute("""SELECT id,revision,text,weight,source_ids FROM memories
++            WHERE owner=? AND visibility='private' AND deleted_at IS NULL AND purged=0 AND profile!='archived'""", (owner,))
++        # The tokenizer emits each unified ideograph individually. For a short
++        # all-ideograph query, substring membership is the exact token test.
++        short_cjk = len(tokens) <= 8 and all(len(t) == 1 and '\u4e00' <= t <= '\u9fff' for t in tokens)
+         hits = []
+-        for raw in rows:
+-            row = dict(raw)
+-            words = set(tokenize(row['text']))
+-            overlap = tokens & words
+-            score = len(overlap) / max(1, len(tokens))
++        for row in rows:
++            text = row['text']
++            if short_cjk:
++                overlap = sum(t in text for t in tokens)
++            else:
++                overlap = len(tokens.intersection(tokenize(text)))
++            score = overlap / len(tokens)
+             if not overlap or score < .15:
+                 continue
+             hits.append(dict(memory_id=row['id'], revision=row['revision'], text=row['text'],
+--- a/src/moyuan/service.py
++++ b/src/moyuan/service.py
+@@ -223,7 +223,9 @@
+         return {'backend': 'authority-only'}
+ 
+     def _make_adapter(self, engine):
+-        adapter = self.adapter_factory(engine) if self.adapter_factory else LocalLexicalAdapter(engine)
++        if not self.adapter_factory:
++            return LocalLexicalAdapter(engine)
++        adapter = self.adapter_factory(engine)
+         # Controllers are orchestration objects, not index/search adapters.
+         # Adapt legacy host factories instead of silently losing their recall
+         # and failing every outbox write with missing upsert/delete methods.
+--- a/src/moyuan/storage.py
++++ b/src/moyuan/storage.py
+@@ -5,9 +5,12 @@
+ import sqlite3
+ import threading
+ import time
+-from .scripts.memory_engine import MemoryEngine
+-
+-SCHEMA = """
++from .scripts.memory_engine import MemoryEngine, emotion_state
++
++RECEIPT_COLUMNS = ('id TEXT PRIMARY KEY,owner TEXT NOT NULL,at REAL NOT NULL,'
++                   'items TEXT NOT NULL,delivered INTEGER NOT NULL DEFAULT 0')
++
++SCHEMA = f"""
+ CREATE TABLE IF NOT EXISTS my_inbox(
+  key TEXT PRIMARY KEY, owner TEXT NOT NULL, payload TEXT NOT NULL, digest TEXT NOT NULL,
+  at REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0,
+@@ -25,8 +28,7 @@
+  source TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY(owner,memory_id));
+ CREATE INDEX IF NOT EXISTS my_facts_current ON my_facts(owner,slot,active);
+-CREATE TABLE IF NOT EXISTS my_receipts(
+- id TEXT PRIMARY KEY,owner TEXT NOT NULL,at REAL NOT NULL,items TEXT NOT NULL,delivered INTEGER NOT NULL DEFAULT 0);
++CREATE TABLE IF NOT EXISTS my_receipts({RECEIPT_COLUMNS}) WITHOUT ROWID;
+ CREATE TABLE IF NOT EXISTS my_turns(
+  id TEXT PRIMARY KEY,owner TEXT NOT NULL,at REAL NOT NULL,assistant TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS my_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+@@ -35,6 +37,32 @@
+  inbox_rowid INTEGER NOT NULL, events_rowid INTEGER NOT NULL,
+  main_done INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '');
+ """
++
++
++def upgrade_receipt_layout(db):
++    """Move the stock UUID-keyed ledger to one B-tree, preserving all outstanding receipts."""
++    entry = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='my_receipts'").fetchone()
++    if entry is None:  # SQLite may have matched a differently named/cased custom object.
++        return
++    sql = entry[0]
++    stock = f'CREATE TABLE my_receipts({RECEIPT_COLUMNS})'
++    if ''.join(sql.lower().split()) != ''.join(stock.lower().split()):
++        return
++    with db:
++        db.execute('BEGIN IMMEDIATE')
++        # Do not rebuild a custom table or invalidate other code's triggers,
++        # indexes, views or foreign keys. The rowid layout stays supported.
++        current = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='my_receipts'").fetchone()
++        if not current or current[0] != sql:
++            return
++        dependent = db.execute("""SELECT 1 FROM sqlite_master WHERE name!='my_receipts'
++            AND (lower(name)='my_next_receipts' OR instr(lower(sql), 'my_receipts')>0) LIMIT 1""").fetchone()
++        if dependent or db.execute('SELECT 1 FROM my_receipts WHERE id IS NULL LIMIT 1').fetchone():
++            return
++        db.execute(f'CREATE TABLE my_next_receipts({RECEIPT_COLUMNS}) WITHOUT ROWID')
++        db.execute('INSERT INTO my_next_receipts SELECT id,owner,at,items,delivered FROM my_receipts')
++        db.execute('DROP TABLE my_receipts')
++        db.execute('ALTER TABLE my_next_receipts RENAME TO my_receipts')
+ 
+ 
+ def compact(db, fts_tables=()):
+@@ -72,11 +100,23 @@
+         with self.db:
+             self.db.execute('BEGIN IMMEDIATE')
+             self._local_rows = {}
++            self._local_emotions = {}
+             self._local_read_changes = self.db.total_changes
+             try:
+                 yield
+             finally:
+                 self._local_rows = None
++                self._local_emotions = None
++
++    def _injection_emotion(self, row):
++        if self._local_rows is None:
++            return emotion_state(row)
++        # Only parsed inputs are reused, within the locked snapshot. The gate
++        # still evaluates the current row, request type, time and thresholds.
++        raw = row.get('emotion') or ''
++        if raw not in self._local_emotions:
++            self._local_emotions[raw] = emotion_state(row)
++        return self._local_emotions[raw]
+ 
+     def row(self, mid):
+         rows = self._local_rows
+@@ -109,6 +149,7 @@
+         self.path.parent.mkdir(parents=True, exist_ok=True)
+         with self.lock(), self.engine() as engine:
+             engine.db.executescript(SCHEMA)
++            upgrade_receipt_layout(engine.db)
+             # 2.4.3: model-written input is journaled apart from human evidence.
+             columns = {row[1] for row in engine.db.execute('PRAGMA table_info(my_inbox)')}
+             if 'origin' not in columns:
+--- a/src/moyuan/adapters/chat_path.py
++++ b/src/moyuan/adapters/chat_path.py
+@@ -93,6 +93,9 @@
+     """
+     if not text:
+         return 0
++    if type(text) is str:
++        ascii_chars = len(text.encode('ascii', errors='ignore'))
++        return len(text) - ascii_chars + (ascii_chars + 3) // 4
+     wide = sum(1 for ch in text if ord(ch) > 127)
+     return wide + math.ceil((len(text) - wide) / 4)
+ 
+--- a/src/moyuan/scripts/memory_engine.py
++++ b/src/moyuan/scripts/memory_engine.py
+@@ -224,7 +224,10 @@
+ 
+ 
+ def charge_at(row, now, cfg):
+-    state = emotion_state(row)
++    return _charge_at(emotion_state(row), now, cfg)
++
++
++def _charge_at(state, now, cfg):
+     affect = state['affect']
+     if affect['charge'] <= 0 or not state['snapshot']:
+         return 0.0
+@@ -673,6 +676,8 @@
+             WHERE deleted_at IS NULL AND purged=0 AND profile!='archived' AND
+             (visibility='shared' OR owner=?)''',(requester,))]
+ 
++    _injection_emotion = staticmethod(emotion_state)
++
+     def injection_allowed(self, mid, now=None, user_initiated=False):
+         """L2 gates PROACTIVE injection only. Faded charge never blocks recall:
+         a user asking about their own past always gets L1 back."""
+@@ -681,11 +686,11 @@
+         if (not row or row['deleted_at'] is not None or row['purged']
+                 or row['profile'] == 'archived'):
+             return False
+-        state = emotion_state(row)
++        state = self._injection_emotion(row)
+         snapshot = state['snapshot'] or {}
+         sensitive = state['sensitive']
+         if snapshot and snapshot.get('valence', 0) < 0 and \
+-                charge_at(row, now, self.cfg) >= self.cfg['emotion']['auto_sensitive_charge']:
++                _charge_at(state, now, self.cfg) >= self.cfg['emotion']['auto_sensitive_charge']:
+             sensitive = True
+         return bool(user_initiated) if sensitive else True
+ 

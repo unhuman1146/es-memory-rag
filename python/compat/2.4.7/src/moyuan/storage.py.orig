@@ -1,0 +1,134 @@
+"""Short-lived SQLite connections and an OS lock shared by workers/processes."""
+from contextlib import contextmanager
+from pathlib import Path
+import os
+import sqlite3
+import time
+from .scripts.memory_engine import MemoryEngine
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS my_inbox(
+ key TEXT PRIMARY KEY, owner TEXT NOT NULL, payload TEXT NOT NULL, digest TEXT NOT NULL,
+ at REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0,
+ lease REAL NOT NULL DEFAULT 0, token TEXT, proposal TEXT, error TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS my_inbox_pending ON my_inbox(status,lease,at);
+CREATE INDEX IF NOT EXISTS my_inbox_owner ON my_inbox(owner,digest,at);
+CREATE TABLE IF NOT EXISTS my_state(
+ owner TEXT PRIMARY KEY, value TEXT NOT NULL, mood TEXT NOT NULL, revision INTEGER NOT NULL,
+ blocked INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS my_state_history(
+ owner TEXT NOT NULL, revision INTEGER NOT NULL, source TEXT NOT NULL, value TEXT NOT NULL,
+ PRIMARY KEY(owner,revision));
+CREATE TABLE IF NOT EXISTS my_facts(
+ owner TEXT NOT NULL, slot TEXT NOT NULL, memory_id TEXT NOT NULL, value TEXT NOT NULL,
+ source TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+ PRIMARY KEY(owner,memory_id));
+CREATE INDEX IF NOT EXISTS my_facts_current ON my_facts(owner,slot,active);
+CREATE TABLE IF NOT EXISTS my_receipts(
+ id TEXT PRIMARY KEY,owner TEXT NOT NULL,at REAL NOT NULL,items TEXT NOT NULL,delivered INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS my_turns(
+ id TEXT PRIMARY KEY,owner TEXT NOT NULL,at REAL NOT NULL,assistant TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS my_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS my_erasures(
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL, memory_ids TEXT NOT NULL,
+ inbox_rowid INTEGER NOT NULL, events_rowid INTEGER NOT NULL,
+ main_done INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '');
+"""
+
+
+def compact(db, fts_tables=()):
+    """Physically remove deleted content from one SQLite file.
+
+    Logical deletion leaves old bytes in free pages, in old WAL frames and in
+    FTS5 index segments. This merges the FTS segments, rebuilds the file and
+    truncates the WAL. Raises sqlite3.OperationalError if another connection
+    keeps the database busy.
+    """
+    if db.in_transaction:
+        db.commit()
+    previous_timeout = db.execute('PRAGMA busy_timeout').fetchone()[0]
+    db.execute('PRAGMA busy_timeout=1000')  # a busy file is retried later, not waited on
+    try:
+        for table in fts_tables:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                db.execute(f"INSERT INTO {table}({table}) VALUES('optimize')")
+                db.commit()
+        db.execute('VACUUM')
+        busy = db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()[0]
+        if busy:
+            # A reader still holds old WAL frames; they would stay on disk.
+            raise sqlite3.OperationalError('WAL checkpoint blocked by another connection')
+    finally:
+        db.execute(f'PRAGMA busy_timeout={int(previous_timeout)}')
+
+
+class ServiceEngine(MemoryEngine):
+    # The erasure worker owns these deletes until their destination confirms.
+    # Filter before LIMIT so unrelated indexing continues during an outage.
+    pending_outbox_sql = """SELECT * FROM outbox WHERE ack=0 AND dead=0
+        AND memory_id NOT IN (SELECT j.value FROM my_erasures t,
+        json_each(t.memory_ids) j WHERE t.external_done=0) ORDER BY id"""
+
+
+class Store:
+    def __init__(self, path):
+        self.path = Path(path).resolve()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.lock(), self.engine() as engine:
+            engine.db.executescript(SCHEMA)
+            # 2.4.3: model-written input is journaled apart from human evidence.
+            columns = {row[1] for row in engine.db.execute('PRAGMA table_info(my_inbox)')}
+            if 'origin' not in columns:
+                with engine.db:
+                    engine.db.execute("ALTER TABLE my_inbox ADD COLUMN origin TEXT NOT NULL DEFAULT 'human'")
+
+            fields = {row[1] for row in engine.db.execute('PRAGMA table_info(my_erasures)')}
+            with engine.db:
+                if 'backend' not in fields:
+                    engine.db.execute("ALTER TABLE my_erasures ADD COLUMN backend TEXT")
+                if 'external_done' not in fields:
+                    engine.db.execute("ALTER TABLE my_erasures ADD COLUMN external_done INTEGER NOT NULL DEFAULT 0")
+
+    @contextmanager
+    def engine(self):
+        engine = ServiceEngine(str(self.path))
+        engine.db.execute('PRAGMA synchronous=FULL')
+        # Deleted or overwritten content is zeroed, not left in free pages.
+        engine.db.execute('PRAGMA secure_delete=ON')
+        try:
+            yield engine
+        finally:
+            engine.close()
+
+    @contextmanager
+    def lock(self):
+        with open(str(self.path) + '.lock', 'a+b') as stream:
+            stream.seek(0, 2)
+            if not stream.tell():
+                stream.write(b'0')
+                stream.flush()
+            deadline = time.monotonic() + 15
+            while True:
+                try:
+                    stream.seek(0)
+                    if os.name == 'nt':
+                        import msvcrt
+                        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError('Moyuan writer lock busy')
+                    time.sleep(.02)
+            try:
+                yield
+            finally:
+                stream.seek(0)
+                if os.name == 'nt':
+                    import msvcrt
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream, fcntl.LOCK_UN)

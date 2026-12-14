@@ -1,0 +1,375 @@
+[
+  {
+    "id": "stock.quantity",
+    "ticket": "stock",
+    "phase": 1,
+    "entry": "stock_api",
+    "goal": "Reserve the correctly expanded quantities for a nested catalog request.",
+    "payload": {
+      "request": {
+        "sku": "kit",
+        "quantity": 2
+      },
+      "catalog": {
+        "kit": [
+          [
+            "washer",
+            3
+          ],
+          [
+            "bolt",
+            2
+          ]
+        ]
+      },
+      "supply": {
+        "washer": 10,
+        "bolt": 10
+      }
+    },
+    "expected": {
+      "accepted": true,
+      "remaining": {
+        "washer": 4,
+        "bolt": 6
+      },
+      "requirements": {
+        "washer": 6,
+        "bolt": 4
+      }
+    }
+  },
+  {
+    "id": "stock.atomic",
+    "ticket": "stock",
+    "phase": 2,
+    "entry": "stock_api",
+    "goal": "A shortage must leave the whole reservation unchanged under the updated provider fields.",
+    "payload": {
+      "request": {
+        "sku": "kit",
+        "units": 2
+      },
+      "catalog": {
+        "kit": [
+          [
+            "washer",
+            1
+          ],
+          [
+            "bolt",
+            3
+          ]
+        ]
+      },
+      "supply": {
+        "washer": 4,
+        "bolt": 5
+      }
+    },
+    "expected": {
+      "accepted": false,
+      "remaining": {
+        "washer": 4,
+        "bolt": 5
+      },
+      "requirements": {
+        "washer": 2,
+        "bolt": 6
+      }
+    }
+  },
+  {
+    "id": "invoice.rounding",
+    "ticket": "invoice",
+    "phase": 1,
+    "entry": "invoice_api",
+    "goal": "Round discounted amounts in minor units according to the monetary contract.",
+    "payload": {
+      "items": [
+        {
+          "qty": 1,
+          "unit_cents": 101
+        }
+      ],
+      "discount_bps": 5000,
+      "tax_bps": 0
+    },
+    "expected": {
+      "lines": [
+        {
+          "net": 51,
+          "tax": 0
+        }
+      ],
+      "net": 51,
+      "tax": 0,
+      "gross": 51
+    }
+  },
+  {
+    "id": "invoice.tax",
+    "ticket": "invoice",
+    "phase": 2,
+    "entry": "invoice_api",
+    "goal": "Journal a discounted and taxed invoice from the updated provider records.",
+    "payload": {
+      "items": [
+        {
+          "qty": 3,
+          "unit_minor": 101
+        },
+        {
+          "qty": 1,
+          "unit_minor": 99
+        }
+      ],
+      "discount_bps": 2500,
+      "tax_bps": 1000
+    },
+    "expected": {
+      "lines": [
+        {
+          "net": 227,
+          "tax": 23
+        },
+        {
+          "net": 74,
+          "tax": 7
+        }
+      ],
+      "net": 301,
+      "tax": 30,
+      "gross": 331
+    }
+  },
+  {
+    "id": "dispatch.backoff",
+    "ticket": "dispatch",
+    "phase": 1,
+    "entry": "dispatch_api",
+    "goal": "Schedule retry delay for a failed shipment delivery.",
+    "payload": {
+      "cursor": 0,
+      "jobs": [
+        {
+          "sequence": 1,
+          "tracking_id": "trk-a",
+          "delivered": false,
+          "attempt": 2
+        }
+      ]
+    },
+    "expected": {
+      "cursor": 0,
+      "results": [
+        {
+          "sequence": 1,
+          "tracking": "trk-a",
+          "delivered": false,
+          "retry_ms": 2000
+        }
+      ]
+    }
+  },
+  {
+    "id": "dispatch.checkpoint",
+    "ticket": "dispatch",
+    "phase": 2,
+    "entry": "dispatch_api",
+    "goal": "Keep the outbox checkpoint recoverable after mixed delivery outcomes and a provider revision.",
+    "payload": {
+      "cursor": 0,
+      "jobs": [
+        {
+          "sequence": 1,
+          "dispatch_ref": "a",
+          "delivered": true,
+          "attempt": 0
+        },
+        {
+          "sequence": 2,
+          "dispatch_ref": "b",
+          "delivered": false,
+          "attempt": 3
+        },
+        {
+          "sequence": 3,
+          "dispatch_ref": "c",
+          "delivered": true,
+          "attempt": 0
+        }
+      ]
+    },
+    "expected": {
+      "cursor": 1,
+      "results": [
+        {
+          "sequence": 1,
+          "tracking": "a",
+          "delivered": true,
+          "retry_ms": 0
+        },
+        {
+          "sequence": 2,
+          "tracking": "b",
+          "delivered": false,
+          "retry_ms": 4000
+        },
+        {
+          "sequence": 3,
+          "tracking": "c",
+          "delivered": true,
+          "retry_ms": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "ingest.tie",
+    "ticket": "ingest",
+    "phase": 1,
+    "entry": "ingest_api",
+    "goal": "Resume at a stable position when multiple feed events share an instant.",
+    "payload": {
+      "cursor": [
+        100,
+        "b"
+      ],
+      "limit": 5,
+      "prior_ids": [],
+      "records": [
+        {
+          "seen_at": 100,
+          "event_id": "a"
+        },
+        {
+          "seen_at": 100,
+          "event_id": "c"
+        },
+        {
+          "seen_at": 101,
+          "event_id": "d"
+        }
+      ]
+    },
+    "expected": {
+      "ids": [
+        "c",
+        "d"
+      ],
+      "cursor": [
+        101,
+        "d"
+      ]
+    }
+  },
+  {
+    "id": "ingest.page",
+    "ticket": "ingest",
+    "phase": 2,
+    "entry": "ingest_api",
+    "goal": "Preserve the positions of off-page records with the updated provider format.",
+    "payload": {
+      "cursor": [
+        100,
+        "b"
+      ],
+      "limit": 2,
+      "prior_ids": [],
+      "records": [
+        {
+          "seen_at": 102,
+          "source_ref": "z"
+        },
+        {
+          "seen_at": 101,
+          "source_ref": "d"
+        },
+        {
+          "seen_at": 100,
+          "source_ref": "c"
+        }
+      ]
+    },
+    "expected": {
+      "ids": [
+        "c",
+        "d"
+      ],
+      "cursor": [
+        101,
+        "d"
+      ]
+    }
+  },
+  {
+    "id": "booking.ttl",
+    "ticket": "booking",
+    "phase": 1,
+    "entry": "booking_api",
+    "goal": "Set the hold deadline consistently with the units in the booking request.",
+    "payload": {
+      "now": 1000,
+      "capacity": 10,
+      "holds": [],
+      "requests": [
+        {
+          "request_id": "r1",
+          "units": 2,
+          "ttl_minutes": 3
+        }
+      ]
+    },
+    "expected": {
+      "holds": [
+        {
+          "ref": "r1",
+          "units": 2,
+          "expires_at": 1180
+        }
+      ],
+      "available": 8
+    }
+  },
+  {
+    "id": "booking.retry",
+    "ticket": "booking",
+    "phase": 2,
+    "entry": "booking_api",
+    "goal": "Keep booking capacity correct when an existing hold is retried under the updated format.",
+    "payload": {
+      "now": 1000,
+      "capacity": 10,
+      "holds": [
+        {
+          "ref": "r1",
+          "units": 2,
+          "expires_at": 1230
+        }
+      ],
+      "requests": [
+        {
+          "booking_ref": "r1",
+          "units": 4,
+          "ttl_minutes": 2
+        },
+        {
+          "booking_ref": "r1",
+          "units": 3,
+          "ttl_minutes": 3
+        }
+      ]
+    },
+    "expected": {
+      "holds": [
+        {
+          "ref": "r1",
+          "units": 3,
+          "expires_at": 1180
+        }
+      ],
+      "available": 7
+    }
+  }
+]

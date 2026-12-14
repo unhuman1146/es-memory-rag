@@ -1,0 +1,42 @@
+name: Python final release
+on:
+  push:
+    paths:
+      - 'python/**'
+      - '.github/workflows/moyuan-python.yml'
+  pull_request:
+    paths:
+      - 'python/**'
+      - '.github/workflows/moyuan-python.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: python
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test and packaging tools
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-test.txt "setuptools>=68,<81" wheel
+      - name: Run core regressions
+        run: .venv/bin/python tests/run.py
+      - name: Rebuild packages and test Code and RC8 in separate environments
+        run: |
+          source .venv/bin/activate
+          bash scripts/buildcheck.sh

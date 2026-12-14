@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-conditional-memory"
+version = "0.1.0rc8"
+requires-python = ">=3.11"
+dependencies = ["moyuan-order-memory==0.1.0rc7"]
+description = "Optional Qwen evidence reranker for Moyuan 2.4.7"
+
+[tool.setuptools]
+py-modules = ["moyuan_conditional_memory", "moyuan_conditional_policy"]

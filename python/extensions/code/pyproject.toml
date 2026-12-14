@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-code"
+version = "0.1.1"
+description = "Working-set paging for Python coding tasks"
+requires-python = ">=3.11"
+dependencies = ["moyuan-memory==2.4.7+ctxreuse.3"]
+
+[tool.setuptools.packages.find]
+include = ["moyuan_code*"]

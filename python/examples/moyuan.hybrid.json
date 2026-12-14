@@ -1,0 +1,12 @@
+{
+  "worker": true,
+  "rag": {
+    "mode": "hybrid",
+    "base_url": "https://api.siliconflow.cn/v1",
+    "key_env": "MOYUAN_RAG_API_KEY",
+    "embedding_model": "BAAI/bge-m3",
+    "dim": 1024,
+    "rerank_model": "BAAI/bge-reranker-v2-m3",
+    "rerank_min_relevance": 0.45
+  }
+}

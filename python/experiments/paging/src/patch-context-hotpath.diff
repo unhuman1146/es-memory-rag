@@ -1,0 +1,164 @@
+--- a/src/moyuan/service.py
++++ b/src/moyuan/service.py
+@@ -261,24 +261,26 @@
+             return Context('[墨渊：缺少可信身份，未读取记忆]', '', 0, 'identity-missing')
+         owner, now = stable_id(scope, author), self.clock()
+         # Read and receipt are serialized with writes: no stale correction can slip in.
+-        with self.store.lock(), self.store.context_engine() as engine:
++        with self.store.lock(reuse=True), self.store.context_engine() as engine:
+             self._resume_logical_erasures(engine)
+             state, mood, revision, blocked = self._state(engine.db, owner)
+             if blocked:
+                 return Context('[墨渊状态超限：有未加载的人类边界。暂停个性化追问和旧事召回，需管理员核对原文并整理台账。]', '', 0, 'state-blocked')
+             adapter = self._make_adapter(engine)
+-            try:
+-                guarded = ScopeAdapter(adapter, engine, owner, state['vetoes'], proactive, now=now)
+-                path = ChatPath(engine, guarded, require_rerank=guarded.require_rerank,
+-                                token_budget=token_budget, top_k=8, min_relevance=.15,
+-                                style='archive', person_names={author: '你'}, viewer=author)
+-                report = path.inject([{'role': 'user', 'content': query}], requester=owner, now=now,
+-                                     user_initiated=not proactive)
+-            finally:
+-                self._close_adapter(adapter)
+-            items = [{'id': c['memory_id'], 'revision': c['revision']} for c in report['injected']]
+-            receipt = uuid.uuid4().hex
+-            with engine.db:
++            # External callbacks must see revocations committed while they run.
++            local = self.adapter_factory is None and type(adapter) is LocalLexicalAdapter
++            with engine.local_context_transaction() if local else engine.db:
++                try:
++                    guarded = ScopeAdapter(adapter, engine, owner, state['vetoes'], proactive, now=now)
++                    path = ChatPath(engine, guarded, require_rerank=guarded.require_rerank,
++                                    token_budget=token_budget, top_k=8, min_relevance=.15,
++                                    style='archive', person_names={author: '你'}, viewer=author)
++                    report = path.inject([{'role': 'user', 'content': query}], requester=owner, now=now,
++                                         user_initiated=not proactive)
++                finally:
++                    self._close_adapter(adapter)
++                items = [{'id': c['memory_id'], 'revision': c['revision']} for c in report['injected']]
++                receipt = uuid.uuid4().hex
+                 engine.db.execute('INSERT INTO my_receipts VALUES(?,?,?,?,0)', (receipt, owner, now, encode(items)))
+                 engine.db.execute('DELETE FROM my_receipts WHERE at<?', (now - 86400,))
+             text = render_state(state) + '\n[短期心境 · 不等于对助手的态度]\n' + encode(mood_at(mood, now)) + '\n' + report['block']
+--- a/src/moyuan/storage.py
++++ b/src/moyuan/storage.py
+@@ -64,6 +64,33 @@
+ 
+ 
+ class ServiceEngine(MemoryEngine):
++    _local_rows = None
++
++    @contextmanager
++    def local_context_transaction(self):
++        """Pin authority rows through the built-in lexical read and its receipt commit."""
++        with self.db:
++            self.db.execute('BEGIN IMMEDIATE')
++            self._local_rows = {}
++            self._local_read_changes = self.db.total_changes
++            try:
++                yield
++            finally:
++                self._local_rows = None
++
++    def row(self, mid):
++        rows = self._local_rows
++        # A write on this same connection would be visible inside the snapshot.
++        # Fall back to fresh rows for the remainder of such a request.
++        if rows is not None and (not self.db.in_transaction or self.db.total_changes != self._local_read_changes):
++            self._local_rows = rows = None
++        if rows is None:
++            return super().row(mid)
++        if mid not in rows:
++            rows[mid] = super().row(mid)
++        row = rows[mid]
++        return row.copy() if row is not None else None
++
+     # The erasure worker owns these deletes until their destination confirms.
+     # Filter before LIMIT so unrelated indexing continues during an outage.
+     pending_outbox_sql = """SELECT * FROM outbox WHERE ack=0 AND dead=0
+@@ -77,6 +104,8 @@
+         self._pid = os.getpid()
+         self._context_guard = threading.Lock()
+         self._cached_engine = None
++        self._context_file_guard = threading.Lock()
++        self._context_file = None
+         self.path.parent.mkdir(parents=True, exist_ok=True)
+         with self.lock(), self.engine() as engine:
+             engine.db.executescript(SCHEMA)
+@@ -136,14 +165,38 @@
+ 
+     def close_context_engine(self):
+         if os.getpid() == self._pid:
++            with self._context_file_guard:
++                if self._context_file is not None:
++                    self._context_file.close()
++                    self._context_file = None
+             with self._context_guard:
+                 if self._cached_engine is not None:
+                     self._cached_engine.close()
+                     self._cached_engine = None
+ 
+     @contextmanager
+-    def lock(self):
+-        with open(str(self.path) + '.lock', 'a+b') as stream:
++    def _lock_stream(self, reuse):
++        # Windows pins the lock-file name while a handle is open. POSIX permits
++        # unlinking an open inode, so always open the current path there.
++        if not reuse or os.name != 'nt' or os.getpid() != self._pid or not self._context_file_guard.acquire(False):
++            with open(str(self.path) + '.lock', 'a+b') as stream:
++                yield stream
++            return
++        try:
++            if self._context_file is None:
++                self._context_file = open(str(self.path) + '.lock', 'a+b')
++            yield self._context_file
++        except BaseException:
++            if self._context_file is not None:
++                self._context_file.close()
++                self._context_file = None
++            raise
++        finally:
++            self._context_file_guard.release()
++
++    @contextmanager
++    def lock(self, *, reuse=False):
++        with self._lock_stream(reuse) as stream:
+             stream.seek(0, 2)
+             if not stream.tell():
+                 stream.write(b'0')
+--- a/src/moyuan/scripts/memory_engine.py
++++ b/src/moyuan/scripts/memory_engine.py
+@@ -15,6 +15,7 @@
+ import time
+ import unicodedata
+ from datetime import datetime, timedelta, timezone
++from functools import lru_cache
+ from pathlib import Path
+ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+ 
+@@ -144,14 +145,18 @@
+     return text
+ 
+ 
++@lru_cache(maxsize=32)
++def _policy_timezone(name):
++    try:
++        return ZoneInfo(name)
++    except ZoneInfoNotFoundError:
++        if name != 'Asia/Shanghai':
++            raise
++        return timezone(timedelta(hours=8))  # Modern daily jobs, Windows without tzdata.
++
++
+ def local_day(now, cfg):
+-    try:
+-        tz = ZoneInfo(cfg['timezone'])
+-    except ZoneInfoNotFoundError:
+-        if cfg['timezone'] != 'Asia/Shanghai':
+-            raise
+-        tz = timezone(timedelta(hours=8))  # Modern daily jobs, Windows without tzdata.
+-    return datetime.fromtimestamp(now, tz).date().isoformat()
++    return datetime.fromtimestamp(now, _policy_timezone(cfg['timezone'])).date().isoformat()
+ 
+ 
+ def empty_emotion():

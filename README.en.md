@@ -2,9 +2,25 @@
 
 [中文](README.md) | **English**
 
+> [!IMPORTANT]
+> **Python maintenance has ended. Stay tuned for the Rust release.**
+>
+> [Moyuan 2.4.7+ctxreuse.4](python/) is the final Python release. Its source, tests, and build scripts remain available. No further updates, fixes or support are planned. The Rust edition has not been published here.
+
+Install the Python SDK from the repository root with Python 3.11 or later.
+
+```bash
+python -m pip install ./python
+python -m moyuan demo
+```
+
+## Legacy Skill 1.4.1
+
+The documentation below covers the original Skill package.
+
 **Chinese name: 墨渊·Agent识海集成系统.** ES-Mind is the new brand of ES-Memory RAG. It manages long-term memory, emotional associations, and context working sets for Agents; it makes no claim of consciousness. The `es-memory-rag` repository, directory, Skill name, imports, CLI, and service identifiers remain compatible.
 
-**Current version: 1.4.1.** See the [upgrade notes](references/upgrade-1.4.1.md) for embedding identity, index rebuilds, atomic purge, abstract emotional residue after natural forgetting, and owner-authorized explicit erasure.
+**Legacy Skill 1.4.1.** See the [upgrade notes](references/upgrade-1.4.1.md) for embedding identity, index rebuilds, atomic purge, abstract emotional residue after natural forgetting, and owner-authorized explicit erasure.
 
 **ES-Mind pairs actively injected long-term RAG memory with a heterogeneous, demand-paged context working set.** Recent turns, state, summaries, retrieved memories, and tool results have separate budgets and paging rules. Its biomimetic memory analogy separates working context, durable facts, and state; its emotion model stores an event snapshot, a decaying current charge, and versioned later appraisals. These are engineering models, not claims of biological equivalence. The host must wire the pager into its request loop; installing this skill does not patch conversation history by itself. See [working-set integration](references/working-set.md).
 

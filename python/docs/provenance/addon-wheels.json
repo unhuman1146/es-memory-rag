@@ -1,0 +1,88 @@
+{
+  "moyuan_attributed_memory-0.1.0rc5-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-attributed-memory/moyuan_attributed_memory.py": "2b1bba5f3c4ab0031c4f4a994b3ff30be688bf15e11b78b525347f5d3b63b3a4",
+      "extensions/retrieval/moyuan-attributed-memory/moyuan_attributed_policy.py": "9d5e5a7de1da7488a656a195de5b6bab0f36f8879245ee15256476f1c7566ae2"
+    },
+    "sha256": "77c0cce966f5b55e1ab904a30b8e0328ef88f69718dcd87c2ca63881c8028183"
+  },
+  "moyuan_budget_router-0.1.0rc2-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-budget-router/moyuan_budget_memory.py": "a2e3465d411902a042c566aba6040bbb76757d2cd16f6a0c52dfa5f8e32fdbf2",
+      "extensions/retrieval/moyuan-budget-router/moyuan_budget_policy.py": "cb0e618450234a52f026e4b3a45c8dcb68efba13bde8c6f5ff713abde10b666c",
+      "extensions/retrieval/moyuan-budget-router/moyuan_budget_router.py": "885055b0835db40c2e751e3321cb075d6d1d3b3ce9330421df16dfb7bb08627f"
+    },
+    "sha256": "dea14a21afe4b38ca095a4e3c42336d9b488474cb1092fd9972176275d47a439"
+  },
+  "moyuan_chinese_memory-0.1.1-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-chinese-memory/moyuan_chinese.py": "58662b7795b748c47be6876fcb908348f0ba867175d6556e90df1dd5189190e1",
+      "extensions/retrieval/moyuan-chinese-memory/moyuan_chinese_memory.py": "17ee33694c4aa65564e03354cd9fc4ece4d617884a1ec8dbe1f5a600fa82aea2"
+    },
+    "sha256": "cf476e39eb32cda7409004689a2e23ddcd560998e22451d4633d35203a588411"
+  },
+  "moyuan_chinese_router-0.1.0rc1-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-chinese-router/moyuan_adaptive_zh.py": "f3983cdbb635a0a1e9d26cd16273d147fe71757f658978cf0eeefe5769dfa21b",
+      "extensions/retrieval/moyuan-chinese-router/moyuan_adaptive_zh_policy.py": "cf44872db53697d8c987961af16e38b0d9cc4c88f2cbea93769a55bd97a0f528",
+      "extensions/retrieval/moyuan-chinese-router/moyuan_route3.py": "09b2b566e315c5ad5d6b7bf612729de890497b024aa5e68195398502dedc626a",
+      "extensions/retrieval/moyuan-chinese-router/moyuan_route3_policy.py": "53521c466b6b67832a85c6f2452d956e413d33f78b8a9a0ea72cc565e65b6e81",
+      "extensions/retrieval/moyuan-chinese-router/moyuan_session_router.py": "882272d30a58914fdf760f67b5721e5c0e05667025fb760fb7ce624a4e48cf29"
+    },
+    "sha256": "432f23981499d1965ff00333410786a3565da90ed12cc1112b91f0ae2cb74577"
+  },
+  "moyuan_code-0.1.1-py3-none-any.whl": {
+    "package": {
+      "extensions/code/moyuan_code/__init__.py": "7bdb2b53b7a6789180720df662ee86a294e3800763d713b4f1e6e8a1e3d2a6eb",
+      "extensions/code/moyuan_code/demo.py": "c520ee17a2243950126b606cbee81f1fb7f295d776f958d59f2928a17b491886",
+      "extensions/code/moyuan_code/demo_receipt_test.py": "3a590398ec97e6d6555527cf5699921653d485b106b57c8e13bc16febb657cd1",
+      "extensions/code/moyuan_code/index.py": "7716dc8319e14be123df3be8f5f8ca244de0a11ce7586134455dd37aa4ba263a",
+      "extensions/code/moyuan_code/scheduler.py": "f66a3879567acda83619af043120aef17b8b60140f15e5077e03ab945c6adba2",
+      "extensions/code/moyuan_code/session.py": "7d7ac37d29623c1802db5ea8084ea84d95948943152ad05e60e8f432f5aaa338",
+      "extensions/code/moyuan_code/store.py": "1e3ebc2609766f9dea956ce5e101d187c522c036e00bc035ad5c35591263f8f8"
+    },
+    "sha256": "e0ccb5821434c2085fadb88f38e75f3755f96a76cf0210276c3ec5aaaa4bfb6f"
+  },
+  "moyuan_conditional_memory-0.1.0rc8-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-conditional-memory/moyuan_conditional_memory.py": "b44107592f9e4bcb2c0a030b72c30708caf31b99334a416e95adff079c023327",
+      "extensions/retrieval/moyuan-conditional-memory/moyuan_conditional_policy.py": "b337d0ba59ce5ae16c17ef4f556b507ece6aac607d92a35742c30226cf8218ca"
+    },
+    "sha256": "951128c32ec67762445adf71c78d9f87872b4a2bc475de1c40eaa00e099dbd50"
+  },
+  "moyuan_evidence_memory-0.1.0rc4-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-evidence-memory/moyuan_evidence_memory.py": "2623ced4a61f381ec43bdaa508797e03d972c6d27bd98161d78ab8c8bbb31eb5",
+      "extensions/retrieval/moyuan-evidence-memory/moyuan_evidence_policy.py": "ecabadc07c98f9d9f462e3133974906839550baea593ac64254c2b7130c53ea4"
+    },
+    "sha256": "9ba220a46d95f1e28b093eef34b457fbe048ee594bd3815e20de6e9e6a25efef"
+  },
+  "moyuan_kag_preview-0.1.0-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-kag-preview/moyuan_kag_learned.py": "3724928fa5405ee6b2cffb17a9aac819fd6cf52d3579097efbd4270af7f21713",
+      "extensions/retrieval/moyuan-kag-preview/moyuan_kag_preview.py": "b9c6a8fb3641a47e7438611809288124fadeed75f60dcfe18608372c0ae4762c"
+    },
+    "sha256": "e7a6f09f8d39a94366a5123ab0aae24959d78df28e1879ff94c05cca956443c0"
+  },
+  "moyuan_order_memory-0.1.0rc7-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-order-memory/moyuan_order_memory.py": "3213f9ab674a8e32b8ac518332033a3b837553c58643870a6f9453d2a710418d",
+      "extensions/retrieval/moyuan-order-memory/moyuan_order_policy.py": "960d01390561129a864c8decbcc4d4970f4acd7021bcea67541c7c4e396baed7"
+    },
+    "sha256": "cd6815f1b7a63645b2fc67c59b39fd5d68f50871c4f106a642c419cba778c47b"
+  },
+  "moyuan_record_memory-0.1.0rc6-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-record-memory/moyuan_record_memory.py": "947fcdc8dab0048fb17240a452fa52ec71695ced5202e016769e0ecb3aaac0ed",
+      "extensions/retrieval/moyuan-record-memory/moyuan_record_policy.py": "fd23121da4e55b24766634fd37577f88568690ec4acd1366c81b5ecbd22a2310"
+    },
+    "sha256": "0fe70389a03d9e3d92ff1988ec86d3b4ca160b907976a20de17e85c486378a9c"
+  },
+  "moyuan_token_memory-0.1.0rc3-py3-none-any.whl": {
+    "package": {
+      "extensions/retrieval/moyuan-token-memory/moyuan_token_memory.py": "da255855009eb151f26eb9fe0558945cdf7ecdf6c0e03fad23cd3f7de5ded9be",
+      "extensions/retrieval/moyuan-token-memory/moyuan_token_policy.py": "0f75fc9c627c9df05dec60c1672c88e018074808773f56b598b3ed5ec2e68ba1"
+    },
+    "sha256": "23ad6357628d3ec8308b9d860634fc191f9338331b10a821137d7149331a5354"
+  }
+}

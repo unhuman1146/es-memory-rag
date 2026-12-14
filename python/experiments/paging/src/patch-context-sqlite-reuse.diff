@@ -1,0 +1,138 @@
+--- a/src/moyuan/cli.py
++++ b/src/moyuan/cli.py
+@@ -40,12 +40,15 @@
+     if args.command == 'demo':
+         with tempfile.TemporaryDirectory() as tmp:
+             service = MemoryService(Path(tmp) / 'memory.db')
+-            for i, text in enumerate(('我喜欢茶', '我喜欢咖啡', '我住在北京', '我现在住在上海', '不要主动提父亲病情', '我对老板很生气', '我不讨厌你')):
+-                service.ingest(HumanMessage(str(i), 'demo', 'human-A', text, time.time() + i))
+-            service.drain()
+-            result = {'owner_context': service.context('demo', 'human-A', '喜欢什么，住在哪里').text,
+-                      'other_context': service.context('demo', 'human-B', '喜欢什么，住在哪里').text,
+-                      'status': service.status()}
++            try:
++                for i, text in enumerate(('我喜欢茶', '我喜欢咖啡', '我住在北京', '我现在住在上海', '不要主动提父亲病情', '我对老板很生气', '我不讨厌你')):
++                    service.ingest(HumanMessage(str(i), 'demo', 'human-A', text, time.time() + i))
++                service.drain()
++                result = {'owner_context': service.context('demo', 'human-A', '喜欢什么，住在哪里').text,
++                          'other_context': service.context('demo', 'human-B', '喜欢什么，住在哪里').text,
++                          'status': service.status()}
++            finally:
++                service.shutdown()
+     elif args.command == 'hermes-install':
+         from .install import apply_install, install_plan, sha
+         if args.apply:
+--- a/src/moyuan/service.py
++++ b/src/moyuan/service.py
+@@ -261,7 +261,7 @@
+             return Context('[墨渊：缺少可信身份，未读取记忆]', '', 0, 'identity-missing')
+         owner, now = stable_id(scope, author), self.clock()
+         # Read and receipt are serialized with writes: no stale correction can slip in.
+-        with self.store.lock(), self.store.engine() as engine:
++        with self.store.lock(), self.store.context_engine() as engine:
+             self._resume_logical_erasures(engine)
+             state, mood, revision, blocked = self._state(engine.db, owner)
+             if blocked:
+@@ -557,6 +557,7 @@
+             self._thread.join(timeout=2)
+         stopped = not (self._thread and self._thread.is_alive())
+         if stopped:
++            self.store.close_context_engine()
+             close = getattr(self.adapter_factory, 'close', None)
+             if callable(close):
+                 close()
+--- a/src/moyuan/storage.py
++++ b/src/moyuan/storage.py
+@@ -1,8 +1,9 @@
+-"""Short-lived SQLite connections and an OS lock shared by workers/processes."""
++"""SQLite authority store with a serialized context connection and a cross-process lock."""
+ from contextlib import contextmanager
+ from pathlib import Path
+ import os
+ import sqlite3
++import threading
+ import time
+ from .scripts.memory_engine import MemoryEngine
+ 
+@@ -73,6 +74,9 @@
+ class Store:
+     def __init__(self, path):
+         self.path = Path(path).resolve()
++        self._pid = os.getpid()
++        self._context_guard = threading.Lock()
++        self._cached_engine = None
+         self.path.parent.mkdir(parents=True, exist_ok=True)
+         with self.lock(), self.engine() as engine:
+             engine.db.executescript(SCHEMA)
+@@ -89,16 +93,53 @@
+                 if 'external_done' not in fields:
+                     engine.db.execute("ALTER TABLE my_erasures ADD COLUMN external_done INTEGER NOT NULL DEFAULT 0")
+ 
++    def _open_engine(self, *, check_same_thread=True):
++        engine = ServiceEngine(str(self.path), check_same_thread=check_same_thread)
++        try:
++            engine.db.execute('PRAGMA synchronous=FULL')
++            # Deleted or overwritten content is zeroed, not left in free pages.
++            engine.db.execute('PRAGMA secure_delete=ON')
++        except BaseException:
++            engine.close()
++            raise
++        return engine
++
+     @contextmanager
+     def engine(self):
+-        engine = ServiceEngine(str(self.path))
+-        engine.db.execute('PRAGMA synchronous=FULL')
+-        # Deleted or overwritten content is zeroed, not left in free pages.
+-        engine.db.execute('PRAGMA secure_delete=ON')
++        engine = self._open_engine()
+         try:
+             yield engine
+         finally:
+             engine.close()
++
++    @contextmanager
++    def context_engine(self):
++        """Borrow for one request under Store.lock(); shutdown may run on another thread."""
++        if os.getpid() != self._pid:
++            # A pre-fork service must not borrow the parent's connection or mutex.
++            with self.engine() as engine:
++                yield engine
++            return
++        with self._context_guard:
++            if self._cached_engine is None:
++                self._cached_engine = self._open_engine(check_same_thread=False)
++            engine = self._cached_engine
++            try:
++                yield engine
++                # Match the rollback-on-close behavior of the one-shot engine.
++                if engine.db.in_transaction:
++                    engine.db.rollback()
++            except BaseException:
++                self._cached_engine = None
++                engine.close()
++                raise
++
++    def close_context_engine(self):
++        if os.getpid() == self._pid:
++            with self._context_guard:
++                if self._cached_engine is not None:
++                    self._cached_engine.close()
++                    self._cached_engine = None
+ 
+     @contextmanager
+     def lock(self):
+--- a/src/moyuan/scripts/memory_engine.py
++++ b/src/moyuan/scripts/memory_engine.py
+@@ -307,9 +307,9 @@
+ 
+ 
+ class MemoryEngine:
+-    def __init__(self, path, cfg=None):
++    def __init__(self, path, cfg=None, *, check_same_thread=True):
+         self.cfg = cfg or load_config()
+-        self.db = sqlite3.connect(path, timeout=15)
++        self.db = sqlite3.connect(path, timeout=15, check_same_thread=check_same_thread)
+         self.db.row_factory = sqlite3.Row
+         # WAL lets the chat path keep reading while the nightly warehouse writes;
+         # busy_timeout gives short lock contention a bounded wait instead of an error.

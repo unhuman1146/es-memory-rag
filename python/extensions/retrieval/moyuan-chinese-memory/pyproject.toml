@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-chinese-memory"
+version = "0.1.1"
+requires-python = ">=3.11"
+dependencies = ["moyuan-memory==2.4.7", "moyuan-kag-preview==0.1.0"]
+description = "Profile-specific Chinese memory retrieval"
+
+[tool.setuptools]
+py-modules = ["moyuan_chinese", "moyuan_chinese_memory"]

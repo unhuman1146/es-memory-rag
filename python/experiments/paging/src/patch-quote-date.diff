@@ -1,0 +1,16 @@
+--- src/chat_path.2.4.7.orig.py	2026-11-20 20:00:06.012626400 +0800
++++ venv/Lib/site-packages/moyuan/adapters/chat_path.py	2026-11-20 20:00:06.163894600 +0800
+@@ -993,8 +993,11 @@
+         time_value = fact.get('time')
+         uncertain = (not time_value) or str(time_value).strip().lower() in UNKNOWN_TIME_VALUES
+         phrase = ' '.join(p for p in (subject, self._negate(predicate, negated), obj) if p)
+-        if uncertain:
+-            stamp = '记录于 %s｜%s' % (recorded_at, UNKNOWN_TIME)
++        if uncertain and predicate == '原话':
++            # A quote is dated by when it was said: that time is known even if the event it mentions is not.
++            stamp = '说于 %s' % recorded_at
++        elif uncertain:
++            stamp = '记录于 %s（事情本身发生时间未注明）' % recorded_at
+         else:
+             stamp = str(time_value).strip()
+         sources = [str(s) for s in (fact.get('source_ids') or []) if s]

@@ -1,0 +1,15 @@
+[Unit]
+Description=Moyuan 2.2 independent memory curator and daily maintenance
+After=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_SERVICE_USER
+ExecStart=/ABS/HERMES/.venv/bin/python -m moyuan worker --db /ABS/PROFILE/moyuan/memory.db --config /ABS/PROFILE/moyuan.json
+Restart=on-failure
+RestartSec=5
+# Set worker:false in moyuan.json when this independent process owns the queue.
+# Supply approved model credentials through your existing service secret mechanism.
+
+[Install]
+WantedBy=multi-user.target

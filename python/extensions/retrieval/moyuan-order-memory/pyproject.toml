@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-order-memory"
+version = "0.1.0rc7"
+requires-python = ">=3.11"
+dependencies = ["moyuan-record-memory==0.1.0rc6"]
+description = "Optional Qwen evidence reranker for Moyuan 2.4.7"
+
+[tool.setuptools]
+py-modules = ["moyuan_order_memory", "moyuan_order_policy"]

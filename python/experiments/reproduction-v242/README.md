@@ -1,0 +1,1 @@
+这些是本机开发与审计辅助脚本，包含 D:/moyuan-next-20261116 路径。复现前按实际根目录调整。它们不是安装步骤；setup_v242 会创建独立源码目录，拒绝覆盖。训练辅助脚本只读取明确退役的旧测试；最终新测试需按 tools/evaluate_experts.py 的 freeze/predict/score 顺序执行。nested-development-report 仅对应第一轮无新神经校准的候选，不是最终策略的交叉验证；复现该报告前应将 check_router_generalization.py 的策略输入指向 benchmarks/experts/development-trials/01-routing-only 中的策略，不要使用最终策略冒充同一次实验。

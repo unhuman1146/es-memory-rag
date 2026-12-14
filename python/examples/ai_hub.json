@@ -1,0 +1,7 @@
+{
+  "models": [
+    {"name": "local-vllm", "base_url": "http://127.0.0.1:8000/v1", "model": "Qwen/Qwen3-Coder-480B-A35B-Instruct", "priority": 10, "timeout": 120, "capabilities": ["chat", "tools", "vision"]},
+    {"name": "huggingface-inference", "base_url": "https://router.huggingface.co/v1", "model": "Qwen/Qwen2.5-7B-Instruct:fastest", "api_key_env": "HF_TOKEN", "priority": 20, "timeout": 60, "capabilities": ["chat", "tools"]},
+    {"name": "ollama", "base_url": "http://127.0.0.1:11434/v1", "model": "qwen3:8b", "priority": 30, "timeout": 120, "capabilities": ["chat"]}
+  ]
+}

@@ -1,0 +1,179 @@
+[
+  {
+    "id": "stock.hidden",
+    "ticket": "stock",
+    "phase": 2,
+    "entry": "stock_api",
+    "payload": {
+      "request": {
+        "sku": "kit",
+        "units": 2
+      },
+      "catalog": {
+        "kit": [
+          [
+            "case",
+            1
+          ],
+          [
+            "bolt",
+            2
+          ]
+        ],
+        "case": [
+          [
+            "bolt",
+            3
+          ],
+          [
+            "nut",
+            1
+          ]
+        ]
+      },
+      "supply": {
+        "bolt": 15,
+        "nut": 4
+      }
+    },
+    "expected": {
+      "accepted": true,
+      "remaining": {
+        "bolt": 5,
+        "nut": 2
+      },
+      "requirements": {
+        "bolt": 10,
+        "nut": 2
+      }
+    }
+  },
+  {
+    "id": "invoice.hidden",
+    "ticket": "invoice",
+    "phase": 2,
+    "entry": "invoice_api",
+    "payload": {
+      "items": [
+        {
+          "qty": 1,
+          "unit_minor": -101
+        }
+      ],
+      "discount_bps": 5000,
+      "tax_bps": 1000
+    },
+    "expected": {
+      "lines": [
+        {
+          "net": -51,
+          "tax": -5
+        }
+      ],
+      "net": -51,
+      "tax": -5,
+      "gross": -56
+    }
+  },
+  {
+    "id": "dispatch.hidden",
+    "ticket": "dispatch",
+    "phase": 2,
+    "entry": "dispatch_api",
+    "payload": {
+      "cursor": 2,
+      "jobs": [
+        {
+          "sequence": 3,
+          "dispatch_ref": "late",
+          "delivered": false,
+          "attempt": 9
+        }
+      ]
+    },
+    "expected": {
+      "cursor": 2,
+      "results": [
+        {
+          "sequence": 3,
+          "tracking": "late",
+          "delivered": false,
+          "retry_ms": 30000
+        }
+      ]
+    }
+  },
+  {
+    "id": "ingest.hidden",
+    "ticket": "ingest",
+    "phase": 2,
+    "entry": "ingest_api",
+    "payload": {
+      "cursor": [
+        20,
+        "x"
+      ],
+      "limit": 4,
+      "prior_ids": [
+        "dup"
+      ],
+      "records": [
+        {
+          "seen_at": 21,
+          "source_ref": "dup"
+        },
+        {
+          "seen_at": 22,
+          "source_ref": "new"
+        }
+      ]
+    },
+    "expected": {
+      "ids": [
+        "new"
+      ],
+      "cursor": [
+        22,
+        "new"
+      ]
+    }
+  },
+  {
+    "id": "booking.hidden",
+    "ticket": "booking",
+    "phase": 2,
+    "entry": "booking_api",
+    "payload": {
+      "now": 1000,
+      "capacity": 10,
+      "holds": [
+        {
+          "ref": "edge",
+          "expires_at": 1000,
+          "units": 3
+        },
+        {
+          "ref": "live",
+          "expires_at": 1001,
+          "units": 2
+        }
+      ],
+      "requests": []
+    },
+    "expected": {
+      "holds": [
+        {
+          "ref": "edge",
+          "expires_at": 1000,
+          "units": 3
+        },
+        {
+          "ref": "live",
+          "expires_at": 1001,
+          "units": 2
+        }
+      ],
+      "available": 8
+    }
+  }
+]

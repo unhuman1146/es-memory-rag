@@ -1,0 +1,19 @@
+{
+  "documents": [
+    {"id": "graph-global", "text": "GraphRAG 将文档抽取为实体、关系和社区摘要，先做局部检索，再用社区报告回答跨实体和全局主题问题。", "summary": "GraphRAG：实体、关系、社区摘要，适合跨实体和全局问题。", "entities": ["GraphRAG", "实体", "关系", "社区摘要", "全局主题"]},
+    {"id": "raptor-hierarchy", "text": "RAPTOR 对文档块递归聚类并生成多层摘要，在叶子事实、章节摘要和全文主题之间选择检索层级，适合长报告。", "summary": "RAPTOR：递归聚类和多层摘要，适合长文档。", "entities": ["RAPTOR", "递归聚类", "多层摘要", "长报告"]},
+    {"id": "colbert-late", "text": "ColBERT 保留查询和文档的 token 级向量，用 MaxSim 聚合每个查询 token 的最佳匹配，避免单向量压缩丢失细粒度词义。", "summary": "ColBERT：token 级多向量和 MaxSim，强调细粒度匹配。", "entities": ["ColBERT", "token", "多向量", "MaxSim", "细粒度匹配"]},
+    {"id": "crag-correction", "text": "Corrective RAG 先评估检索结果的可靠性，证据不足时触发查询改写、外部检索或过滤，避免模型把低质量候选当成事实。", "summary": "Corrective RAG：评估证据，必要时改写和重检索。", "entities": ["Corrective RAG", "证据可靠性", "查询改写", "重检索"]},
+    {"id": "memory-authority", "text": "长期记忆系统必须在检索后再次检查 scope、author、revision 和撤回状态，过期或被撤回的事实不能因为排序更高而注入上下文。", "summary": "记忆权限：检索后重查 scope、author、revision 和撤回状态。", "entities": ["长期记忆", "scope", "author", "revision", "撤回"]},
+    {"id": "mam-routing", "text": "MAM-RAG 使用自适应路由器：普通问题走 Hybrid，关系问题走 Graph，全局总结走层级摘要，多跳问题走迭代检索，并共享候选预算、去重和验证 trace。", "summary": "MAM-RAG：按问题复杂度选择 Hybrid、Graph、层级和迭代路径。", "entities": ["MAM-RAG", "自适应路由", "Hybrid", "Graph", "层级摘要", "迭代检索"]},
+    {"id": "verification-trace", "text": "可复现的检索评测需要记录 backend、路由、候选数、置信度、耗时、停止原因以及命中的文档 ID，而不是只报告最终答案。", "summary": "评测记录：backend、路由、候选数、置信度、耗时和命中 ID。", "entities": ["检索评测", "路由", "候选数", "置信度", "耗时", "命中"]}
+  ],
+  "queries": [
+    {"id": "q-graph", "text": "GraphRAG 如何处理实体关系和全局主题？", "relevant": ["graph-global"]},
+    {"id": "q-raptor", "text": "RAPTOR 为什么适合长文档和跨章节总结？", "relevant": ["raptor-hierarchy"]},
+    {"id": "q-colbert", "text": "ColBERT 的 MaxSim 如何提高细粒度检索？", "relevant": ["colbert-late"]},
+    {"id": "q-correct", "text": "证据不可靠时如何触发纠错和重检索？", "relevant": ["crag-correction"]},
+    {"id": "q-memory", "text": "记忆系统如何防止过期事实越权注入？", "relevant": ["memory-authority"]},
+    {"id": "q-mam", "text": "MAM-RAG 如何组合多种检索路径？", "relevant": ["mam-routing", "graph-global", "raptor-hierarchy", "colbert-late"]}
+  ]
+}

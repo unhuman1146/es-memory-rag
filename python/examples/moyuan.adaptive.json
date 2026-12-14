@@ -1,0 +1,13 @@
+{
+  "worker": true,
+  "rag": {
+    "mode": "adaptive",
+    "adaptive": {
+      "max_rounds": 3,
+      "max_candidates": 24,
+      "max_evidence_chars": 20000,
+      "min_confidence": 0.55,
+      "max_documents": 1000
+    }
+  }
+}

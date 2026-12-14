@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-token-memory"
+version = "0.1.0rc3"
+requires-python = ">=3.11"
+dependencies = ["moyuan-budget-router==0.1.0rc2"]
+description = "Optional Qwen token-budget personal memory for Moyuan 2.4.7"
+
+[tool.setuptools]
+py-modules = ["moyuan_token_memory", "moyuan_token_policy"]

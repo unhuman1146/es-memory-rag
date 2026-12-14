@@ -1,0 +1,9 @@
+{
+  "worker": true,
+  "rag": {"mode": "local"},
+  "curator": {
+    "base_url": "https://YOUR_APPROVED_ENDPOINT/v1",
+    "model": "YOUR_MODEL",
+    "key_env": "MOYUAN_CURATOR_API_KEY"
+  }
+}

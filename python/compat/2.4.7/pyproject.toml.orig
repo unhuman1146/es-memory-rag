@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-memory"
+version = "2.4.7"
+description = "Moyuan modular evidence-based memory and Hermes provider"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+hybrid = ["jieba>=0.42.1"]
+learned = ["jieba>=0.42.1", "numpy>=1.26", "torch>=2.7", "transformers>=5.19,<6", "safetensors>=0.5"]
+install = ["PyYAML>=6"]
+native = ["numpy>=1.26", "usearch>=2.16"]
+all = ["jieba>=0.42.1", "PyYAML>=6", "numpy>=1.26", "usearch>=2.16"]
+hf = ["transformers>=4.45", "accelerate>=0.34"]
+colbert = ["colbert-ai==0.2.22", "torch>=2.2", "transformers>=4.45,<5"]
+graphrag = ["graphrag>=3.3,<4.0"]
+raptor = ["torch>=2.2", "transformers>=4.45", "scikit-learn>=1.4"]
+frontier = ["graphrag>=3.3,<4.0", "colbert-ai==0.2.22", "torch>=2.2", "transformers>=4.45,<5", "scikit-learn>=1.4"]
+test = ["pytest>=8"]
+benchmark = ["lightgbm==4.7.0"]
+
+[project.scripts]
+moyuan = "moyuan.cli:main"
+
+[project.entry-points."hermes_agent.memory_providers"]
+moyuan = "moyuan.integrations.hermes:MoyuanMemoryProvider"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+moyuan = ["assets/*.json", "assets/*.service", "assets/*.timer", "assets/presets/*.json", "references/*.md", "LICENSE", "NOTICE.md"]

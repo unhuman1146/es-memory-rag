@@ -1,0 +1,7 @@
+# Keep original package bytes on every platform, including historic CRLF files.
+* -text
+*.sh text eol=lf
+*.md diff
+*.py diff
+*.json diff
+*.toml diff

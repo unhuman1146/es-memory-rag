@@ -1,0 +1,1 @@
+POLICY = {'records': {'mode': 'adaptive', 'budget': 2075, 'select': 0.85, 'select_scale': 'rank', 'order': 0.95, 'scale': 'rank', 'threshold': 2.5}, 'dialogue': {'mode': 'focus', 'budget': 1300, 'select': 0.65, 'order': 0.65, 'scale': 'logit', 'context': 0.8}}

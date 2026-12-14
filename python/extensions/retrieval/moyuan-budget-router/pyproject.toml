@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-budget-router"
+version = "0.1.0rc2"
+requires-python = ">=3.11"
+dependencies = ["moyuan-chinese-router==0.1.0rc1"]
+description = "Chinese personal memory query budget experiment for Moyuan 2.4.7"
+
+[tool.setuptools]
+py-modules = ["moyuan_budget_memory", "moyuan_budget_policy", "moyuan_budget_router"]

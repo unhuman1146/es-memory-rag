@@ -1,0 +1,4 @@
+{
+  "worker": true,
+  "rag": {"mode": "local"}
+}

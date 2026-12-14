@@ -2,13 +2,33 @@
 
 [中文](README.md) | **[English](README.en.md)**
 
+![Python 版已停止维护](python/docs/python-maintenance.svg)
+
+> [!IMPORTANT]
+> **Python 版已停止维护，敬请期待 Rust 新版本。**
+>
+> Python 终版 `2.4.7+ctxreuse.4` 的源码、测试和构建脚本已公开，后续不再提供功能更新、错误修复或技术支持。Rust 版尚未在本仓库发布。
+
+[Python 终版源码](python/) · [安装与演示](python/README.md#快速验证) · [测试与已知限制](python/docs/verification.md) · [变更记录](python/CHANGELOG.md)
+
+在仓库根目录使用 Python 3.11 或更高版本运行本地演示，无需 API 密钥。
+
+```bash
+python -m pip install ./python
+python -m moyuan demo
+```
+
+## 旧版 Skill 1.4.1
+
+以下保留原版 Skill 的安装方式和接入说明。上面的 Python SDK 有独立的安装入口。
+
 **英文名：ES-Mind。** ES-Mind 是原 ES-Memory RAG 的新品牌，为 Agent 管理长期记忆、情绪关联与上下文工作集；不宣称意识。`es-memory-rag` 仓库、目录、Skill name、导入、CLI 与服务标识保持兼容。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![版本](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-1.4.1-blue)](https://github.com/unhuman1146/es-memory-rag/releases)
 [![测试](https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-286%20%E9%A1%B9-2ea043)](https://github.com/unhuman1146/es-memory-rag/actions)
 
-**当前版本：1.4.1 补丁版。** 升级边界、旧向量索引重建与自然遗忘的抽象情绪余韵，见 [升级说明](references/upgrade-1.4.1.md)。
+**原版 Skill 为 1.4.1 补丁版。** 升级边界、旧向量索引重建与自然遗忘的抽象情绪余韵，见 [升级说明](references/upgrade-1.4.1.md)。
 
 **主打能力：RAG 长期记忆 + 上下文异构换页。** RAG 根据当前话题筛选、重排并主动注入记忆；上下文工作集将近期对话、状态、摘要、记忆和工具结果分区管理，按需换页，避免把整段历史一直累加到模型请求。
 

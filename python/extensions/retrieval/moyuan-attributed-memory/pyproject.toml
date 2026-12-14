@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moyuan-attributed-memory"
+version = "0.1.0rc5"
+requires-python = ">=3.11"
+dependencies = ["moyuan-evidence-memory==0.1.0rc4"]
+description = "Optional Qwen evidence reranker for Moyuan 2.4.7"
+
+[tool.setuptools]
+py-modules = ["moyuan_attributed_memory", "moyuan_attributed_policy"]
